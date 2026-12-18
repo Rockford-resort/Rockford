@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b32"><title>Rockford Resort & Spa</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--green:#173b32;--gold:#c9a96e;--bg:#f3f5f2;--ink:#1d2924;--muted:#69766f;--line:#dfe6e0;--red:#b64036}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:var(--green);color:white;padding:18px 18px 22px}header small{color:#cbd8d1;letter-spacing:2px}header h1{margin:5px 0 0;font-size:23px}
+main{max-width:980px;margin:auto;padding:16px}.panel,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #10251b0a}
+h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#f6f8f5;border-radius:12px;padding:13px}.stat b{font-size:23px;display:block}.stat span{font-size:12px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid var(--line);width:100%;background:white;color:var(--ink);margin:5px 0}
+button{background:var(--green);color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#e8eee9;color:var(--green)}button.danger{background:#fff0ee;color:var(--red)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.tabs button{white-space:nowrap;width:auto;padding:9px 13px}.tabs button.active{background:var(--gold);color:#1c2b23}
+.item{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:10px}.item:first-child{border-top:0}.pill{font-size:11px;padding:4px 8px;border-radius:99px;background:#edf3ee;color:var(--green)}.low{background:#fff0ee;color:var(--red)}
+.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#fff7e8;color:#72551e;font-size:13px}.error{color:var(--red);font-size:13px}.success{color:#247348;font-size:13px}
+label{font-size:12px;color:var(--muted);display:block;margin-top:7px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+</style>
+</head>
+<body>
+<header><small>ROCKFORD RESORT & SPA</small><h1>Inventory & Operations</h1><div class="muted" style="color:#d1ddd6">Housekeeping · Kitchen · General Store</div></header>
+<main>
+<section id="login" class="panel">
+<h2>Staff Login</h2><p class="muted">Use your assigned department login credentials.</p>
+<label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Enter your assigned email address">
+<label>Password</label><input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button><div id="loginMsg" class="error"></div>
+</section>
+<section id="app" class="hidden">
+<div class="panel">
+<div class="row"><div><b id="welcome">Welcome</b><div id="roleLine" class="muted"></div></div><button id="logoutBtn" class="secondary" style="max-width:105px">Logout</button></div>
+</div>
+<div class="grid">
+<div class="stat"><b id="totalItems">0</b><span>Stock items</span></div>
+<div class="stat"><b id="lowItems">0</b><span>Low-stock alerts</span></div>
+<div class="stat"><b id="todayMoves">0</b><span>Today's movements</span></div>
+<div class="stat"><b id="departments">3</b><span>Departments</span></div>
+</div>
+<div class="tabs" style="margin-top:14px">
+<button class="active" data-tab="stock">Inventory</button><button data-tab="movement">Stock In / Out</button><button data-tab="alerts">Alerts</button><button data-tab="history">History</button><button data-tab="admin" id="adminTab" class="hidden">Admin</button>
+</div>
+<section id="stock" class="panel"><h2>Department Inventory</h2>
+<label>Department</label><select id="filterDept"><option value="all">All departments</option><option>Housekeeping</option><option>Kitchen</option><option>General Store</option></select>
+<div id="stockList" class="muted">Loading inventory…</div></section>
+<section id="movement" class="panel hidden"><h2>Record stock movement</h2><div class="notice">Staff can record IN / OUT only. Every movement is saved with user, date and time.</div>
+<label>Department</label><select id="moveDept"><option>Housekeeping</option><option>Kitchen</option><option>General Store</option></select>
+<label>Item</label><select id="moveItem"></select>
+<label>Movement</label><select id="moveType"><option value="IN">IN – Received / Returned</option><option value="OUT">OUT – Issued / Used</option></select>
+<div class="row"><div><label>Quantity</label><input id="moveQty" type="number" min="0.01" step="0.01" placeholder="e.g. 5"></div><div><label>Unit</label><input id="moveUnit" disabled placeholder="Unit from item"></div></div>
+<label>Note (optional)</label><input id="moveNote" placeholder="Reason / usage details">
+<button id="saveMove">Save movement</button><div id="moveMsg"></div></section>
+<section id="alerts" class="panel hidden"><h2>Low-stock alerts</h2><div id="alertList"></div></section>
+<section id="history" class="panel hidden"><h2>Recent stock history</h2><div id="historyList"></div><button id="exportBtn" class="secondary">Export backup (JSON)</button></section>
+<section id="admin" class="panel hidden"><h2>Admin controls</h2><div class="notice">Admin-only. Create stock items and set minimum alert levels. User accounts are created in Firebase Authentication; assign their role and department in Firestore as explained in SETUP.txt.</div>
+<div class="split"><div><h2 style="font-size:15px;margin-top:12px">Add inventory item</h2>
+<label>Department</label><select id="newDept"><option>Housekeeping</option><option>Kitchen</option><option>General Store</option></select>
+<label>Item name</label><input id="newName" placeholder="e.g. Bath towel">
+<div class="row"><div><label>Opening quantity</label><input id="newQty" type="number" min="0" step="0.01" placeholder="0"></div><div><label>Unit</label><input id="newUnit" placeholder="pcs / kg / litre"></div></div>
+<label>Minimum stock alert level</label><input id="newMin" type="number" min="0" step="0.01" placeholder="e.g. 10">
+<button id="addItem">Add item</button><div id="adminMsg"></div></div>
+<div><h2 style="font-size:15px;margin-top:12px">Admin stock correction</h2><label>Item</label><select id="adjustItem"></select>
+<label>Correct stock quantity</label><input id="adjustQty" type="number" min="0" step="0.01" placeholder="Actual physical stock">
+<label>Reason</label><input id="adjustReason" placeholder="Stock count correction">
+<button id="adjustStock" class="secondary">Save correction</button><p class="muted">Corrections are logged; old history is not deleted.</p></div></div>
+<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:6px"><h2 style="font-size:15px;margin-top:12px">Current stock entry</h2>
+<div class="notice">Type the quantity you currently have for each item, then tap Save. Items you do not touch stay unchanged.</div>
+<div class="row"><div><label>Department</label><select id="qeDept"><option value="all">All departments</option><option>Housekeeping</option><option>Kitchen</option><option>General Store</option></select></div><div><label>Search item</label><input id="qeSearch" placeholder="e.g. sugar"></div></div>
+<div id="qeList" class="muted">Loading items…</div>
+<button id="qeSave">Save quantities</button><div id="qeMsg"></div></div>
+</section>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, query, where, orderBy, limit, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Add your Firebase web configuration here. See SETUP.txt.
+const firebaseConfig = {
+  apiKey: "AIzaSyA1WNhvDgfk000k19ax3m0GSJyLXZUbN3U",
+  authDomain: "rockford-resort.firebaseapp.com",
+  projectId: "rockford-resort",
+  storageBucket: "rockford-resort.firebasestorage.app",
+  messagingSenderId: "334348474800",
+  appId: "1:334348474800:web:be96c8aad5cc12a8e41e75"
+};
+const configured = !Object.values(firebaseConfig).some(v => String(v).startsWith("PASTE_"));
+let auth, db, currentUser=null, profile=null, items=[];
+const $ = id => document.getElementById(id);
+const show = (id,on=true)=>$(id).classList.toggle("hidden",!on);
+const isAdmin = ()=>profile?.role==="admin";
+const deptNames=["Housekeeping","Kitchen","General Store"];
+function msg(id,text,cls="success"){ $(id).className=cls; $(id).textContent=text; }
+function dateText(ts){return ts?.toDate?ts.toDate().toLocaleString():new Date().toLocaleString();}
+function allowed(item){return isAdmin() || profile?.department===item.department;}
+async function loadData(){
+ const snap=await getDocs(collection(db,"inventory")); items=snap.docs.map(d=>({id:d.id,...d.data()}));
+ render();
+}
+function render(){
+ const visible=items.filter(allowed), filter=$("filterDept").value;
+ const list=visible.filter(x=>filter==="all"||x.department===filter);
+ $("stockList").innerHTML=list.length?list.map(x=>`<div class="item"><div><b>${esc(x.name)}</b><div class="muted">${esc(x.department)} · ${esc(x.unit||"units")} · Min ${x.minQty||0}</div></div><div style="text-align:right"><b>${Number(x.quantity||0)} ${esc(x.unit||"")}</b><br><span class="pill ${Number(x.quantity||0)<=Number(x.minQty||0)?"low":""}">${Number(x.quantity||0)<=Number(x.minQty||0)?"LOW STOCK":"IN STOCK"}</span></div></div>`).join(""):"<p class='muted'>No items yet. Admin can add inventory.</p>";
+ const low=visible.filter(x=>Number(x.quantity||0)<=Number(x.minQty||0));
+ $("totalItems").textContent=visible.length;$("lowItems").textContent=low.length;
+ $("alertList").innerHTML=low.length?low.map(x=>`<div class="item"><b>${esc(x.name)} <span class="pill low">LOW</span></b><span>${x.quantity} / min ${x.minQty} ${esc(x.unit||"")}</span></div>`).join(""):"<p class='success'>No low-stock alerts.</p>";
+ const opts=visible.map(x=>`<option value="${x.id}">${esc(x.department)} — ${esc(x.name)}</option>`).join("");
+ $("moveItem").innerHTML=opts;$("adjustItem").innerHTML=opts;
+ renderQE();syncMoveUnit();
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function syncMoveUnit(){let x=items.find(i=>i.id===$("moveItem").value);$("moveUnit").value=x?.unit||"";}
+async function refreshHistory(){
+ const qy=query(collection(db,"movements"),orderBy("createdAt","desc"),limit(100));
+ const snap=await getDocs(qy);let rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>isAdmin()||m.department===profile.department);
+ $("historyList").innerHTML=rows.length?rows.map(m=>`<div class="item"><div><b>${esc(m.itemName||"Item")} · ${esc(m.type)}</b><div class="muted">${esc(m.department)} · ${esc(m.staffEmail)} · ${dateText(m.createdAt)}</div><div class="muted">${esc(m.note||"")}</div></div><b>${m.quantity}</b></div>`).join(""):"<p class='muted'>No movements recorded.</p>";
+ const today=new Date().toDateString();$("todayMoves").textContent=rows.filter(m=>m.createdAt?.toDate&&m.createdAt.toDate().toDateString()===today).length;
+}
+async function recordMove(){
+ const item=items.find(i=>i.id===$("moveItem").value), qty=Number($("moveQty").value),type=$("moveType").value;
+ if(!item||!Number.isFinite(qty)||qty<=0)return msg("moveMsg","Select an item and enter a quantity greater than zero.","error");
+ if(!allowed(item))return msg("moveMsg","You do not have access to this department.","error");
+ const old=Number(item.quantity||0), next=type==="IN"?old+qty:old-qty;
+ if(next<0)return msg("moveMsg","Not enough stock available for this OUT entry.","error");
+ await updateDoc(doc(db,"inventory",item.id),{quantity:next,updatedAt:serverTimestamp()});
+ await addDoc(collection(db,"movements"),{itemId:item.id,itemName:item.name,department:item.department,type,quantity:qty,unit:item.unit||"",before:old,after:next,note:$("moveNote").value,staffUid:currentUser.uid,staffEmail:currentUser.email,createdAt:serverTimestamp()});
+ $("moveQty").value="";$("moveNote").value="";msg("moveMsg","Movement saved successfully.");await loadData();await refreshHistory();
+}
+async function addItem(){
+ const name=$("newName").value.trim(),department=$("newDept").value,quantity=Number($("newQty").value||0),unit=$("newUnit").value.trim(),minQty=Number($("newMin").value||0);
+ if(!name||!unit||quantity<0||minQty<0)return msg("adminMsg","Enter item name, unit and valid quantities.","error");
+ await addDoc(collection(db,"inventory"),{name,department,quantity,unit,minQty,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:currentUser.uid});
+ $("newName").value="";$("newQty").value="";$("newUnit").value="";$("newMin").value="";
+ msg("adminMsg","Item added.");await loadData();
+}
+async function adjust(){
+ const item=items.find(i=>i.id===$("adjustItem").value),qty=Number($("adjustQty").value),reason=$("adjustReason").value.trim();
+ if(!item||!Number.isFinite(qty)||qty<0||!reason)return msg("adminMsg","Select item, enter actual quantity and reason.","error");
+ const before=Number(item.quantity||0);
+ await updateDoc(doc(db,"inventory",item.id),{quantity:qty,updatedAt:serverTimestamp()});
+ await addDoc(collection(db,"movements"),{itemId:item.id,itemName:item.name,department:item.department,type:"ADMIN_CORRECTION",quantity:Math.abs(qty-before),unit:item.unit||"",before,after:qty,note:reason,staffUid:currentUser.uid,staffEmail:currentUser.email,createdAt:serverTimestamp()});
+ $("adjustQty").value="";$("adjustReason").value="";msg("adminMsg","Correction saved and logged.");await loadData();await refreshHistory();
+}
+const SEED=[["Kitchen","A Butter 500 Gm CP","pkt"],["Kitchen","Pasteurised Table Butter 500gm","pkt"],["Kitchen","A Butter 100*10*10g","pkt"],["Kitchen","A Cheese Block 1kg","pkt"],["Kitchen","A Cheese Slice 750 Gm","pkt"],["Kitchen","A Cream 1 Ltr","pkt"],["Kitchen","French Fries 6mm","pkt"],["Kitchen","French Fries 2.5kg 9mm","pkt"],["Kitchen","FP-Vanila 4 Ltr","pkt"],["Kitchen","Chocochip 4 Ltr (Frostee)","pkt"],["Kitchen","Jumbo Seer Fish Steak (16/20) 10kg","pkt"],["Kitchen","Frozen Prawns PDTO 21-25 1000g","pkt"],["Kitchen","Frozen Prawns PDTO 8/12 1000g","pkt"],["Kitchen","Frozen Green Peas 1kg","kg"],["Kitchen","Frozen American Corn (1kg)","kg"],["Kitchen","New Chicken Breakfast Sausage 1kg (Godj.)","kg"],["Kitchen","Chicken Pops","kg"],["Kitchen","Mix Fruit Blister Pack","pcs"],["Kitchen","Veg. Mayonnaise Eggless 1kg","pcs"],["Kitchen","Onion (Kanda)","kg"],["Kitchen","Potato (Batata)","kg"],["Kitchen","Garlic (Lasun)","kg"],["Kitchen","Garlic (P.K.T.)","kg"],["Kitchen","Cabbage (Kobi)","kg"],["Kitchen","Cauliflower (Flower)","kg"],["Kitchen","Tomato","kg"],["Kitchen","Cucumber (Kakdi)","kg"],["Kitchen","Capsicum (Shimla)","kg"],["Kitchen","Green Chilli","kg"],["Kitchen","Green Chilli (T)","kg"],["Kitchen","Brinjal (Vangi)","kg"],["Kitchen","Okra (Bhendi)","kg"],["Kitchen","Carrot (Gajar)","kg"],["Kitchen","Bottle Gourd (Dudhi)","kg"],["Kitchen","Drumstick (Shevga)","kg"],["Kitchen","Bhopla (Pumpkin)","kg"],["Kitchen","Farashi (French Beans)","kg"],["Kitchen","Ginger (Aale)","kg"],["Kitchen","Papaya (Papai)","kg"],["Kitchen","Watermelon (Kalingad)","kg"],["Kitchen","R/Y (Red/Yellow Capsicum)","kg"],["Kitchen","Zucchini","kg"],["Kitchen","Celery","kg"],["Kitchen","Matki (vegetable bill)","kg"],["Kitchen","Lemon (Limbu)","pcs"],["Kitchen","Spinach (Palak)","bunch"],["Kitchen","Coriander (Kothimbir)","bunch"],["Kitchen","Mint (Pudina)","bunch"],["Kitchen","Spring Onion (Kandapat)","bunch"],["Kitchen","Banana (Keli)","dozen"],["Kitchen","Fortune Chakki Atta 10kg","kg"],["Kitchen","Parle Wheat Atta","kg"],["Kitchen","Maida Anjani","kg"],["Kitchen","Staff Rice","kg"],["Kitchen","Mannat Basmati Rice","kg"],["Kitchen","Sugar","kg"],["Kitchen","Sugar Sachet MB","kg"],["Kitchen","Poha","kg"],["Kitchen","Rawa Suji","kg"],["Kitchen","Idli Rawa","kg"],["Kitchen","Chitale Idli Mix","kg"],["Kitchen","Toor Dal","kg"],["Kitchen","Udad Dal","kg"],["Kitchen","Masoor","kg"],["Kitchen","Kabuli Chana","kg"],["Kitchen","Chana","kg"],["Kitchen","Rajma","kg"],["Kitchen","Green Vatana","kg"],["Kitchen","Matki","kg"],["Kitchen","Soyawadi Ruchi","kg"],["Kitchen","Sago (Sabudana)","kg"],["Kitchen","Cornflour (SB)","kg"],["Kitchen","Ground Nuts","kg"],["Kitchen","Coconut Powder","kg"],["Kitchen","Tata Salt","kg"],["Kitchen","Magaj","kg"],["Kitchen","Cashewnut Kernel","kg"],["Kitchen","Jaggery","kg"],["Kitchen","Methi Seeds","kg"],["Kitchen","White Till","kg"],["Kitchen","Jeera","kg"],["Kitchen","Rai (Whole Mustard)","kg"],["Kitchen","Byadagi Chilli Whole","kg"],["Kitchen","Green Elaichi (Cardamom)","kg"],["Kitchen","Monosodium Glutamate Msg.","kg"],["Kitchen","Chilli Flakes","kg"],["Kitchen","GG Kan Da Lasoon Masala","kg"],["Kitchen","GG Dhana Powder","kg"],["Kitchen","GG Haldi Powder","kg"],["Kitchen","Ambari Suhana Byadgi Chilli Powder","kg"],["Kitchen","Sarvam Agmark Chilli Powder","kg"],["Kitchen","White Chinese Pepper Masala Star Zing","kg"],["Kitchen","Suhana Chicken Masala","kg"],["Kitchen","Suhana Meat Masala","kg"],["Kitchen","Suhana Chat Masala","kg"],["Kitchen","Suhana Sambar Masala","kg"],["Kitchen","Suhana Kitchen King Masala","kg"],["Kitchen","Suhana Biryani Masala","kg"],["Kitchen","Suhana Kasturi Methi","kg"],["Kitchen","Suhana Pav Bhaji Masala","kg"],["Kitchen","Milk Masala Suhana","kg"],["Kitchen","Panko Breadcrumbs","kg"],["Kitchen","Selva Pasta","kg"],["Kitchen","Imali (Chinch)","kg"],["Kitchen","Chitale Gulab Jamun","kg"],["Kitchen","Sev Zero No","kg"],["Kitchen","Farsan 1kg Pkt (Kailash)","kg"],["Kitchen","Lijjat Papad Udad","kg"],["Kitchen","Bournvita","kg"],["Kitchen","Kohinoor Tea Powder","kg"],["Kitchen","Amul Butter","kg"],["Kitchen","Amul Cheese Block","kg"],["Kitchen","Chitale Pasteurised Table Butter","kg"],["Kitchen","Sunny Sunflower Refined Oil Tin","pcs"],["Kitchen","Demerara Sugar Brown Sugar","pcs"],["Kitchen","Madras Coconut","pcs"],["Kitchen","Salt Sachets","pcs"],["Kitchen","Knor Aromatic Seasoning Powder","pcs"],["Kitchen","Chintoo Noodles","pcs"],["Kitchen","Nestle Maggi Noodles","pcs"],["Kitchen","Nestle Maggi Cubes","pcs"],["Kitchen","Winn Tomato Puree","pcs"],["Kitchen","Winn Tomato Sauce Can 5 Ltr","pcs"],["Kitchen","Tomato Sauce Sachet","pcs"],["Kitchen","Winn Sweet Corn","pcs"],["Kitchen","Winn Pineapple Slice","pcs"],["Kitchen","Aditi Fruit Cocktail Tin","pcs"],["Kitchen","Aditi Mango Pulp","pcs"],["Kitchen","Sarwar Red Cherry Tin","pcs"],["Kitchen","Winn Soya Sauce Btl","pcs"],["Kitchen","Sweet Chilli Sauce","pcs"],["Kitchen","Lee Kum Kee Oyster Sauce","pcs"],["Kitchen","Sams 8 to 9 Sauce","pcs"],["Kitchen","Meal Time Mayonnaise Sauce","pcs"],["Kitchen","Toofan Mix Pickle Jar","pcs"],["Kitchen","Kellogs Cornflakes Pkt","pcs"],["Kitchen","Kellogs Chocos","pcs"],["Kitchen","Nestle Creamer (Milk Pow Sac)","pcs"],["Kitchen","Tetley Tea Bag","pcs"],["Kitchen","Key Rose Water Btl","pcs"],["Kitchen","Key Kewda Water Btl","pcs"],["Kitchen","Amul Butter Chiplet","pcs"],["Kitchen","Mustard Oil Btl King Fortune","ltr"],["Kitchen","Salad Oil Btl","ltr"],["Kitchen","Real Mixfruit Juice","ltr"],["Kitchen","Real Orange Juice","ltr"],["Kitchen","Real Mango Juice","ltr"],["Kitchen","Real Guava Juice","ltr"],["Kitchen","Real Pineapple Juice","ltr"],["Kitchen","Amul Fresh Cream","ltr"],["General Store","Foil Plus Clean Foil 600 Mtr","pcs"],["General Store","Foil Plus Silver Foil","pcs"],["General Store","Fuel Gel 200 Gm Tin","pcs"],["General Store","Tooth Pick","pcs"],["Housekeeping","Vim Soap","pcs"],["Housekeeping","Steel Wool (Scrubber)","pcs"],["Housekeeping","Scotch Brite","pcs"],["Housekeeping","Odonil Pkt","pcs"],["Housekeeping","Wheel Powder","kg"],["Housekeeping","Caustic Soda","kg"]];
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let qeDraft={};
+function renderQE(){
+ if(!isAdmin())return;
+ const d=$("qeDept").value,s=$("qeSearch").value.trim().toLowerCase();
+ const list=items.filter(x=>(d==="all"||x.department===d)&&(!s||String(x.name||"").toLowerCase().includes(s))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ $("qeList").innerHTML=list.length?list.map(x=>{const v=qeDraft[x.id]??Number(x.quantity||0);return `<div class="item"><div><b>${esc(x.name)}</b><div class="muted">${esc(x.department)} · ${esc(x.unit||"units")}</div></div><div style="width:110px"><input data-qe="${x.id}" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(v)}"></div></div>`}).join(""):"<p class='muted'>No items found.</p>";
+}
+async function saveQE(){
+ const changes=[];
+ for(const [id,v] of Object.entries(qeDraft)){
+  if(v==="")continue;const it=items.find(i=>i.id===id);if(!it)continue;const n=Number(v);
+  if(!Number.isFinite(n)||n<0)return msg("qeMsg","Quantity must be 0 or more: "+it.name,"error");
+  if(n!==Number(it.quantity||0))changes.push({it,n});
+ }
+ if(!changes.length)return msg("qeMsg","No changes to save.","error");
+ for(let i=0;i<changes.length;i+=200){
+  const b=writeBatch(db);
+  for(const {it,n} of changes.slice(i,i+200)){
+   const before=Number(it.quantity||0);
+   b.update(doc(db,"inventory",it.id),{quantity:n,updatedAt:serverTimestamp()});
+   b.set(doc(collection(db,"movements")),{itemId:it.id,itemName:it.name,department:it.department,type:"ADMIN_CORRECTION",quantity:Math.abs(n-before),unit:it.unit||"",before,after:n,note:"Current stock entry",staffUid:currentUser.uid,staffEmail:currentUser.email,createdAt:serverTimestamp()});
+  }
+  await b.commit();
+ }
+ qeDraft={};msg("qeMsg",changes.length+" item quantities saved.");await loadData();await refreshHistory();
+}
+async function seedItems(){
+ const snap=await getDocs(collection(db,"inventory"));
+ const have=new Set(snap.docs.map(d=>String(d.data().name||"").trim().toLowerCase()));
+ const missing=SEED.filter(s=>!have.has(s[1].toLowerCase()));
+ for(let i=0;i<missing.length;i+=200){
+  const b=writeBatch(db);
+  missing.slice(i,i+200).forEach(([department,name,unit])=>b.set(doc(db,"inventory","bill-"+slug(name)),{name,department,quantity:0,unit,minQty:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:currentUser.uid}));
+  await b.commit();
+ }
+ return missing.length;
+}
+$("qeList").addEventListener("input",e=>{const id=e.target.dataset&&e.target.dataset.qe;if(id)qeDraft[id]=e.target.value;});
+$("qeList").addEventListener("focusin",e=>{if(e.target.dataset&&e.target.dataset.qe)e.target.select();});
+$("qeDept").onchange=renderQE;$("qeSearch").oninput=renderQE;
+$("qeSave").onclick=()=>saveQE().catch(e=>msg("qeMsg",e.message,"error"));
+$("loginBtn").onclick=async()=>{if(!configured)return msg("loginMsg","Firebase is not configured yet. Follow SETUP.txt first.","error");try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);}catch(e){msg("loginMsg",e.message,"error");}};
+$("logoutBtn").onclick=()=>signOut(auth);$("saveMove").onclick=()=>recordMove().catch(e=>msg("moveMsg",e.message,"error"));
+$("addItem").onclick=()=>addItem().catch(e=>msg("adminMsg",e.message,"error"));$("adjustStock").onclick=()=>adjust().catch(e=>msg("adminMsg",e.message,"error"));
+$("filterDept").onchange=render;$("moveDept").onchange=()=>{let list=items.filter(x=>allowed(x)&&x.department===$("moveDept").value);$("moveItem").innerHTML=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");syncMoveUnit();};
+$("moveItem").onchange=syncMoveUnit;
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["stock","movement","alerts","history","admin"].forEach(id=>show(id,id===b.dataset.tab));if(b.dataset.tab==="history")refreshHistory();});
+$("exportBtn").onclick=async()=>{const [a,m]=await Promise.all([getDocs(collection(db,"inventory")),getDocs(query(collection(db,"movements"),orderBy("createdAt","desc"),limit(1000)))]);const data={exportedAt:new Date().toISOString(),inventory:a.docs.map(d=>({id:d.id,...d.data()})),movements:m.docs.map(d=>({id:d.id,...d.data()}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),ael=document.createElement("a");ael.href=url;ael.download="rockford-backup-"+Date.now()+".json";ael.click();URL.revokeObjectURL(url);};
+if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){show("login");show("app",false);return;}try{const p=await getDoc(doc(db,"users",user.uid));if(!p.exists())throw new Error("Your user role is not assigned. Ask Admin to configure your account.");profile=p.data();if(!["admin","staff"].includes(profile.role))throw new Error("Invalid account role.");show("login",false);show("app");$("welcome").textContent=profile.displayName||user.email;$("roleLine").textContent=(profile.role==="admin"?"ADMIN":"STAFF")+" · "+(profile.department||"All departments");show("adminTab",isAdmin());if(!isAdmin()){ $("moveDept").value=profile.department; $("moveDept").disabled=true; }await loadData();if(isAdmin()){try{const n=await seedItems();if(n){msg("qeMsg",n+" items loaded from your bills. Enter your quantities below.");await loadData();}}catch(e){msg("qeMsg","Could not load bill items: "+e.message,"error");}}await refreshHistory();}catch(e){await signOut(auth);msg("loginMsg",e.message,"error");}});}
+</script>
+</body></html>
